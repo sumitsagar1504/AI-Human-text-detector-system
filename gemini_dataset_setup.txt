@@ -1,0 +1,118 @@
+You are helping me set up a Data Mining college project on AI-Generated Text Detection.
+I am a beginner. Please do everything step by step, show me the output of each step before moving to the next, and explain what you are doing in simple terms.
+
+=== YOUR TASK ===
+Help me download and verify two datasets for my project:
+1. HC3 Dataset (from HuggingFace)
+2. DAIGT V2 Dataset (from Kaggle)
+
+Follow the steps below exactly. If any step fails, stop and tell me the error clearly before proceeding.
+
+=== STEP 1 — CHECK PYTHON AND PIP ===
+Run these commands and show me the output:
+    python --version
+    pip --version
+
+If Python is not installed, tell me to install it from https://www.python.org and stop.
+
+=== STEP 2 — CREATE PROJECT FOLDER ===
+Create a folder called "textdetector" in the current directory.
+Inside it, create two subfolders: "data/hc3" and "data/daigt"
+Commands:
+    mkdir -p textdetector/data/hc3
+    mkdir -p textdetector/data/daigt
+
+=== STEP 3 — INSTALL REQUIRED LIBRARIES ===
+Run:
+    pip install datasets pandas kaggle
+
+Show me the output. If any library fails to install, tell me.
+
+=== STEP 4 — DOWNLOAD HC3 DATASET ===
+Create a Python file at textdetector/download_hc3.py with this exact content:
+
+----
+from datasets import load_dataset
+import pandas as pd
+import os
+
+print("Downloading HC3 dataset...")
+ds = load_dataset("Hello-SimpleAI/HC3", "all")
+
+print("Saving train split...")
+train_df = pd.DataFrame(ds['train'])
+train_df.to_csv("data/hc3/hc3_train.csv", index=False)
+
+print("Dataset shape:", train_df.shape)
+print("Columns:", train_df.columns.tolist())
+print("Sample row:")
+print(train_df.head(2))
+print("HC3 download complete!")
+----
+
+Then run it from inside the textdetector folder:
+    cd textdetector
+    python download_hc3.py
+
+Show me the output.
+
+=== STEP 5 — CHECK KAGGLE SETUP ===
+Check if kaggle.json exists:
+    On Windows: C:\Users\<YourUsername>\.kaggle\kaggle.json
+    On Linux/Mac: ~/.kaggle/kaggle.json
+
+If it does NOT exist, tell me to:
+1. Go to https://www.kaggle.com
+2. Click profile picture → Settings → API section
+3. Click "Create New Token" — this downloads kaggle.json
+4. Place that file at the path mentioned above
+Then wait for me to confirm before continuing.
+
+If it DOES exist, proceed to Step 6.
+
+=== STEP 6 — DOWNLOAD DAIGT DATASET ===
+Run from inside the textdetector folder:
+    kaggle datasets download -d thedrcat/daigt-v2-train-dataset -p data/daigt
+    cd data/daigt
+    unzip daigt-v2-train-dataset.zip
+    cd ../..
+
+Then create and run textdetector/check_daigt.py with this content:
+
+----
+import pandas as pd
+
+print("Checking DAIGT dataset...")
+df = pd.read_csv("data/daigt/train_v2_drcat_02.csv")
+print("Dataset shape:", df.shape)
+print("Columns:", df.columns.tolist())
+print("Label distribution:")
+print(df['label'].value_counts())
+print("Sample row:")
+print(df.head(2))
+print("DAIGT check complete!")
+----
+
+Run it:
+    python check_daigt.py
+
+Show me the output.
+
+=== STEP 7 — FINAL VERIFICATION ===
+List all files that were downloaded:
+    On Windows: dir textdetector\data /s /b
+    On Linux/Mac: find textdetector/data -type f
+
+Tell me:
+- How many rows are in HC3 train CSV
+- How many rows are in DAIGT CSV
+- Whether both files exist and look correct
+
+=== IF ANYTHING FAILS ===
+- Show me the exact error message
+- Tell me which step failed
+- Do not skip ahead
+- Suggest a fix if you know one
+
+Once everything is done, tell me:
+"Datasets are ready. Here is a summary: [show row counts and file paths]"

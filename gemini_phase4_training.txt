@@ -1,0 +1,246 @@
+We are working on a college Data Mining project called TextDetector.
+Features are ready at: textdetector/data/features_basic.csv (20,000 rows, 13 features, label 0=Human, 1=AI)
+
+Project is on Drive D: at D:\DM_LAB_PROJECT
+Virtual environment is at D:\DM_LAB_PROJECT\venv
+
+IMPORTANT: Activate the virtual environment first before running anything:
+    D:\DM_LAB_PROJECT\venv\Scripts\activate
+
+I am a beginner. Do each step one at a time, show output, explain in simple words.
+All scripts go inside the textdetector/ folder.
+Run all scripts from inside D:\DM_LAB_PROJECT\textdetector\
+
+=== YOUR TASK ===
+Train and evaluate multiple machine learning models on the extracted features.
+
+=== STEP 1 — INSTALL LIBRARIES ===
+With venv activated, run:
+    pip install scikit-learn lightgbm matplotlib seaborn
+
+Show output. If anything fails, stop and tell me.
+
+=== STEP 2 — PREPARE DATA FOR TRAINING ===
+Create and run textdetector/prepare_training.py:
+
+----
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+import numpy as np
+
+print("Loading features...")
+df = pd.read_csv("data/features_basic.csv")
+print("Shape:", df.shape)
+
+# Select only numeric feature columns
+feature_cols = [
+    'num_sentences', 'num_words', 'num_chars',
+    'avg_word_len', 'avg_sent_len', 'sent_len_variance',
+    'stopword_ratio', 'punct_density', 'unique_word_ratio',
+    'flesch_reading_ease', 'gunning_fog',
+    'word_entropy', 'char_entropy'
+]
+
+X = df[feature_cols].fillna(0)
+y = df['label']
+
+print("Features shape:", X.shape)
+print("Label distribution:")
+print(y.value_counts())
+
+# Split into train and test
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+print("\nTrain size:", X_train.shape)
+print("Test size:", X_test.shape)
+
+# Scale features
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# Save splits
+import pickle
+with open("data/train_test_split.pkl", "wb") as f:
+    pickle.dump((X_train, X_test, y_train, y_test,
+                 X_train_scaled, X_test_scaled,
+                 scaler, feature_cols), f)
+
+print("\nTrain/test split saved to data/train_test_split.pkl")
+print("Ready for model training!")
+----
+
+Run and show output.
+
+=== STEP 3 — TRAIN ALL MODELS ===
+Create and run textdetector/train_models.py:
+
+----
+import pandas as pd
+import pickle
+import numpy as np
+from sklearn.linear_model import LogisticRegression
+from sklearn.svm import SVC
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (accuracy_score, precision_score,
+                              recall_score, f1_score, roc_auc_score,
+                              confusion_matrix, classification_report)
+import lightgbm as lgb
+import warnings
+warnings.filterwarnings('ignore')
+
+print("Loading data...")
+with open("data/train_test_split.pkl", "rb") as f:
+    (X_train, X_test, y_train, y_test,
+     X_train_scaled, X_test_scaled,
+     scaler, feature_cols) = pickle.load(f)
+
+def evaluate_model(name, model, X_tr, X_te, y_tr, y_te):
+    print(f"\n{'='*40}")
+    print(f"Training: {name}")
+    model.fit(X_tr, y_tr)
+    y_pred = model.predict(X_te)
+    y_prob = model.predict_proba(X_te)[:, 1] if hasattr(model, 'predict_proba') else None
+
+    acc  = accuracy_score(y_te, y_pred)
+    prec = precision_score(y_te, y_pred)
+    rec  = recall_score(y_te, y_pred)
+    f1   = f1_score(y_te, y_pred)
+    auc  = roc_auc_score(y_te, y_prob) if y_prob is not None else 0.0
+
+    print(f"  Accuracy:  {acc:.4f}")
+    print(f"  Precision: {prec:.4f}")
+    print(f"  Recall:    {rec:.4f}")
+    print(f"  F1 Score:  {f1:.4f}")
+    print(f"  ROC-AUC:   {auc:.4f}")
+    print(f"\nConfusion Matrix:")
+    cm = confusion_matrix(y_te, y_pred)
+    print(f"  TN={cm[0][0]}  FP={cm[0][1]}")
+    print(f"  FN={cm[1][0]}  TP={cm[1][1]}")
+    return {'Model': name, 'Accuracy': acc, 'Precision': prec,
+            'Recall': rec, 'F1': f1, 'ROC_AUC': auc, 'trained_model': model}
+
+results = []
+
+# Model 1: Logistic Regression (uses scaled features)
+lr = LogisticRegression(max_iter=1000, random_state=42)
+results.append(evaluate_model("Logistic Regression", lr,
+               X_train_scaled, X_test_scaled, y_train, y_test))
+
+# Model 2: SVM (uses scaled features)
+svm = SVC(probability=True, random_state=42, kernel='rbf')
+results.append(evaluate_model("SVM (RBF Kernel)", svm,
+               X_train_scaled, X_test_scaled, y_train, y_test))
+
+# Model 3: Random Forest (does not need scaling)
+rf = RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1)
+results.append(evaluate_model("Random Forest", rf,
+               X_train, X_test, y_train, y_test))
+
+# Model 4: LightGBM (does not need scaling)
+lgbm = lgb.LGBMClassifier(n_estimators=100, random_state=42,
+                           verbose=-1, n_jobs=-1)
+results.append(evaluate_model("LightGBM", lgbm,
+               X_train, X_test, y_train, y_test))
+
+# Summary table
+print("\n" + "="*60)
+print("MODEL COMPARISON SUMMARY")
+print("="*60)
+summary = pd.DataFrame([{k: v for k, v in r.items() if k != 'trained_model'}
+                         for r in results])
+summary = summary.sort_values('F1', ascending=False)
+print(summary.to_string(index=False))
+
+# Save best model
+best = max(results, key=lambda x: x['F1'])
+print(f"\nBest Model: {best['Model']} (F1={best['F1']:.4f})")
+
+with open("data/best_model.pkl", "wb") as f:
+    pickle.dump({'model': best['trained_model'],
+                 'scaler': scaler,
+                 'feature_cols': feature_cols,
+                 'model_name': best['Model']}, f)
+
+summary.to_csv("data/model_results.csv", index=False)
+print("Results saved to data/model_results.csv")
+print("Best model saved to data/best_model.pkl")
+----
+
+Run it. This may take 3-5 minutes. Show me the full MODEL COMPARISON SUMMARY table.
+
+=== STEP 4 — FEATURE IMPORTANCE ===
+Create and run textdetector/feature_importance.py:
+
+----
+import pickle
+import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+
+print("Loading best model...")
+with open("data/best_model.pkl", "rb") as f:
+    saved = pickle.load(f)
+
+model = saved['model']
+feature_cols = saved['feature_cols']
+model_name = saved['model_name']
+
+print(f"Best model: {model_name}")
+
+# Get feature importances (works for RF and LightGBM)
+if hasattr(model, 'feature_importances_'):
+    importances = model.feature_importances_
+    feat_imp = pd.DataFrame({
+        'Feature': feature_cols,
+        'Importance': importances
+    }).sort_values('Importance', ascending=False)
+
+    print("\nFeature Importances:")
+    print(feat_imp.to_string(index=False))
+
+    # Save plot
+    plt.figure(figsize=(10, 6))
+    plt.barh(feat_imp['Feature'][::-1], feat_imp['Importance'][::-1], color='steelblue')
+    plt.xlabel('Importance')
+    plt.title(f'Feature Importance - {model_name}')
+    plt.tight_layout()
+    plt.savefig("data/feature_importance.png")
+    print("\nPlot saved to data/feature_importance.png")
+else:
+    print("Feature importance not available for this model type.")
+    print("Using Logistic Regression coefficients instead...")
+    with open("data/train_test_split.pkl", "rb") as f:
+        data = pickle.load(f)
+    feature_cols = data[7]
+    from sklearn.linear_model import LogisticRegression
+    import numpy as np
+    # Load and refit LR
+    X_train_scaled, y_train = data[4], data[2]
+    lr = LogisticRegression(max_iter=1000, random_state=42)
+    lr.fit(X_train_scaled, y_train)
+    coefs = pd.DataFrame({
+        'Feature': feature_cols,
+        'Coefficient': lr.coef_[0]
+    }).sort_values('Coefficient', ascending=False)
+    print(coefs.to_string(index=False))
+----
+
+Run and show output.
+
+=== FINAL REPORT ===
+After all steps, tell me:
+- Which model had the best F1 score and what was it?
+- Which model had the best accuracy?
+- Which features were most important?
+- Any errors or issues?
+
+=== IF ANY STEP FAILS ===
+- Stop immediately
+- Show exact error
+- Do not skip ahead
+- Try to fix it and explain

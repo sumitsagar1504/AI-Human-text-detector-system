@@ -1,0 +1,145 @@
+
+<style>
+.plan-wrap { font-family: var(--font-sans); padding: 8px 0; }
+.phase-block { margin-bottom: 18px; border-radius: 12px; overflow: hidden; border: 0.5px solid var(--color-border-tertiary); }
+.phase-header { padding: 10px 16px; display: flex; align-items: center; gap: 10px; }
+.phase-header .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+.phase-header .title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.phase-header .rubric-tag { font-size: 11px; color: var(--color-text-tertiary); margin-left: auto; }
+.step-row { display: flex; gap: 12px; align-items: flex-start; padding: 8px 16px; border-top: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); }
+.step-num { font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); min-width: 20px; padding-top: 2px; }
+.step-content { flex: 1; }
+.step-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 2px; }
+.step-desc { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+.step-cmd { font-size: 11px; font-family: var(--font-mono); color: var(--color-text-info); background: var(--color-background-info); border-radius: 4px; padding: 2px 6px; display: inline-block; margin-top: 4px; }
+.dot-done { width: 8px; height: 8px; border-radius: 50%; background: #1D9E75; margin-top: 5px; flex-shrink: 0; }
+.dot-todo { width: 8px; height: 8px; border-radius: 50%; background: #EF9F27; margin-top: 5px; flex-shrink: 0; }
+.dot-viva { width: 8px; height: 8px; border-radius: 50%; background: #D85A30; margin-top: 5px; flex-shrink: 0; }
+.ph-done { background: #E1F5EE; }
+.ph-todo { background: #FAEEDA; }
+.ph-viva { background: #FAECE7; }
+.ph-done .badge { background: #9FE1CB; color: #085041; }
+.ph-todo .badge { background: #FAC775; color: #633806; }
+.ph-viva .badge { background: #F5C4B3; color: #712B13; }
+</style>
+<div class="plan-wrap">
+
+  <!-- Phase 1: Visualizations -->
+  <div class="phase-block">
+    <div class="phase-header ph-todo">
+      <span class="badge">Priority 1</span>
+      <span class="title">Generate visualization charts</span>
+      <span class="rubric-tag">Results & analysis criterion</span>
+    </div>
+    <div class="step-row">
+      <div class="dot-todo"></div>
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <div class="step-title">Ask me for the visualization prompt file</div>
+        <div class="step-desc">Tell me: "Give me the Gemini CLI prompt for generating all 3 charts." I will create a ready-to-use .txt file for you.</div>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="dot-todo"></div>
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <div class="step-title">Run it in Gemini CLI</div>
+        <div class="step-desc">This generates 3 PNG files: confusion matrix, ROC curve, model comparison bar chart — all saved to textdetector/data/</div>
+        <span class="step-cmd">gemini -f gemini_phase6_charts.txt</span>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="dot-todo"></div>
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <div class="step-title">Screenshot and confirm charts look correct</div>
+        <div class="step-desc">Share the chart images with me here so I can verify they look good for the evaluation.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 2: Class imbalance note -->
+  <div class="phase-block">
+    <div class="phase-header ph-todo">
+      <span class="badge">Priority 2</span>
+      <span class="title">Add class imbalance handling note</span>
+      <span class="rubric-tag">Data preprocessing criterion</span>
+    </div>
+    <div class="step-row">
+      <div class="dot-todo"></div>
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <div class="step-title">Ask me for the imbalance prompt file</div>
+        <div class="step-desc">Tell me: "Give me Gemini prompt for class imbalance." It adds a pie chart showing 49k vs 40k distribution and prints a note about it.</div>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="dot-todo"></div>
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <div class="step-title">Run it and add output to your report/slides</div>
+        <div class="step-desc">The imbalance is minor (~55/45 split) — just showing you noticed and handled it earns full marks for this criterion.</div>
+        <span class="step-cmd">gemini -f gemini_phase6b_imbalance.txt</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 3: Viva preparation -->
+  <div class="phase-block">
+    <div class="phase-header ph-viva">
+      <span class="badge">Priority 3</span>
+      <span class="title">Viva preparation — divide roles</span>
+      <span class="rubric-tag">Individual contribution criterion</span>
+    </div>
+    <div class="step-row">
+      <div class="dot-viva"></div>
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <div class="step-title">Krrish — owns Phase 1 & 2</div>
+        <div class="step-desc">Explain: what HC3 and DAIGT datasets are, why chosen, how many rows, what cleaning steps were done and why (URLs, duplicates, short texts).</div>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="dot-viva"></div>
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <div class="step-title">Sumit — owns Phase 3</div>
+        <div class="step-desc">Explain: what entropy means (randomness of word choice), what burstiness/sentence variance means, why 13 features were chosen, show the feature table.</div>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="dot-viva"></div>
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <div class="step-title">Tameem — owns Phase 4 & 5</div>
+        <div class="step-desc">Explain: why SVM beat Random Forest, what the confusion matrix shows, live demo the Streamlit app with a real text sample during viva.</div>
+      </div>
+    </div>
+    <div class="step-row">
+      <div class="dot-viva"></div>
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <div class="step-title">Ask me for viva Q&A prep</div>
+        <div class="step-desc">Tell me: "Give me likely viva questions and answers for TextDetector." I will prepare a cheat sheet for all 3 members.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Phase 4: Already done -->
+  <div class="phase-block">
+    <div class="phase-header ph-done">
+      <span class="badge">Already done</span>
+      <span class="title">Everything else is complete</span>
+      <span class="rubric-tag">3 out of 6 criteria fully met</span>
+    </div>
+    <div class="step-row">
+      <div class="dot-done"></div>
+      <div class="step-num">—</div>
+      <div class="step-content">
+        <div class="step-title">Problem definition, datasets, implementation, progress</div>
+        <div class="step-desc">Synopsis done, 2 datasets downloaded, 4 models trained (91.55% SVM), Streamlit web app running. You are well above 70% completion.</div>
+      </div>
+    </div>
+  </div>
+
+</div>

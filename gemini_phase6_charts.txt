@@ -1,0 +1,314 @@
+We are working on a college Data Mining project called TextDetector.
+Project is at D:\DM_LAB_PROJECT\textdetector\
+Virtual environment is at D:\DM_LAB_PROJECT\venv
+
+IMPORTANT: Activate venv first:
+    D:\DM_LAB_PROJECT\venv\Scripts\activate
+
+All required files exist:
+- textdetector/data/best_model.pkl
+- textdetector/data/train_test_split.pkl
+- textdetector/data/model_results.csv
+
+I am a beginner. Do each step one at a time, show output, explain simply.
+Run all scripts from inside D:\DM_LAB_PROJECT\textdetector\
+
+=== YOUR TASK ===
+Generate 3 professional visualization charts for the project evaluation.
+Save all charts as PNG files in textdetector/data/charts/ folder.
+
+=== STEP 1 — CREATE CHARTS FOLDER ===
+Run:
+    mkdir textdetector\data\charts
+
+=== STEP 2 — INSTALL LIBRARIES ===
+With venv activated:
+    pip install matplotlib seaborn scikit-learn
+
+=== STEP 3 — CHART 1: MODEL COMPARISON BAR CHART ===
+Create and run textdetector/chart1_model_comparison.py:
+
+----
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+import numpy as np
+
+models = ['Logistic\nRegression', 'Random\nForest', 'LightGBM', 'SVM\n(RBF Kernel)']
+accuracy = [82.88, 91.23, 91.48, 91.55]
+f1_score = [82.50, 91.10, 91.30, 90.59]
+roc_auc  = [89.20, 97.10, 97.30, 97.45]
+
+x = np.arange(len(models))
+width = 0.25
+
+fig, ax = plt.subplots(figsize=(11, 6))
+fig.patch.set_facecolor('#F8F9FA')
+ax.set_facecolor('#F8F9FA')
+
+bars1 = ax.bar(x - width, accuracy, width, label='Accuracy (%)',
+               color='#4C9BE8', edgecolor='white', linewidth=0.8)
+bars2 = ax.bar(x,          f1_score, width, label='F1 Score (%)',
+               color='#56C596', edgecolor='white', linewidth=0.8)
+bars3 = ax.bar(x + width,  roc_auc,  width, label='ROC-AUC (%)',
+               color='#F4A636', edgecolor='white', linewidth=0.8)
+
+for bars in [bars1, bars2, bars3]:
+    for bar in bars:
+        height = bar.get_height()
+        ax.annotate(f'{height:.1f}',
+                    xy=(bar.get_x() + bar.get_width() / 2, height),
+                    xytext=(0, 4), textcoords="offset points",
+                    ha='center', va='bottom', fontsize=8.5, fontweight='bold',
+                    color='#333333')
+
+ax.set_xlabel('Model', fontsize=12, labelpad=10)
+ax.set_ylabel('Score (%)', fontsize=12, labelpad=10)
+ax.set_title('Model Performance Comparison\nTextDetector — AI vs Human Text Detection',
+             fontsize=14, fontweight='bold', pad=15)
+ax.set_xticks(x)
+ax.set_xticklabels(models, fontsize=10)
+ax.set_ylim(75, 102)
+ax.yaxis.grid(True, linestyle='--', alpha=0.6, color='white')
+ax.set_axisbelow(True)
+ax.spines['top'].set_visible(False)
+ax.spines['right'].set_visible(False)
+ax.legend(fontsize=10, loc='lower right',
+          framealpha=0.9, edgecolor='#CCCCCC')
+
+best_idx = accuracy.index(max(accuracy))
+ax.get_xticklabels()[best_idx].set_color('#E8593C')
+ax.get_xticklabels()[best_idx].set_fontweight('bold')
+
+plt.tight_layout()
+plt.savefig('data/charts/chart1_model_comparison.png', dpi=150,
+            bbox_inches='tight', facecolor='#F8F9FA')
+print("Chart 1 saved: data/charts/chart1_model_comparison.png")
+plt.close()
+----
+
+Run it from inside textdetector/ folder:
+    python chart1_model_comparison.py
+
+Show me the output. Confirm no errors.
+
+=== STEP 4 — CHART 2: CONFUSION MATRIX ===
+Create and run textdetector/chart2_confusion_matrix.py:
+
+----
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import seaborn as sns
+import pickle
+import numpy as np
+from sklearn.metrics import confusion_matrix, classification_report
+
+print("Loading model and data...")
+with open("data/best_model.pkl", "rb") as f:
+    saved = pickle.load(f)
+
+with open("data/train_test_split.pkl", "rb") as f:
+    (X_train, X_test, y_train, y_test,
+     X_train_scaled, X_test_scaled,
+     scaler, feature_cols) = pickle.load(f)
+
+model = saved['model']
+model_name = saved['model_name']
+
+try:
+    y_pred = model.predict(X_test_scaled)
+except:
+    y_pred = model.predict(X_test)
+
+cm = confusion_matrix(y_test, y_pred)
+tn, fp, fn, tp = cm.ravel()
+
+print(f"Model: {model_name}")
+print(f"True Negatives  (Human correctly identified): {tn}")
+print(f"False Positives (Human wrongly flagged as AI): {fp}")
+print(f"False Negatives (AI wrongly flagged as Human): {fn}")
+print(f"True Positives  (AI correctly identified):    {tp}")
+print("\nClassification Report:")
+print(classification_report(y_test, y_pred, target_names=['Human', 'AI']))
+
+fig, ax = plt.subplots(figsize=(7, 6))
+fig.patch.set_facecolor('#F8F9FA')
+ax.set_facecolor('#F8F9FA')
+
+labels = np.array([
+    [f'True Negative\n{tn}\n(Human → Human)',
+     f'False Positive\n{fp}\n(Human → AI)'],
+    [f'False Negative\n{fn}\n(AI → Human)',
+     f'True Positive\n{tp}\n(AI → AI)']
+])
+
+colors = np.array([[tp, fp], [fn, tn]])
+
+sns.heatmap(cm, annot=labels, fmt='', cmap='Blues',
+            xticklabels=['Predicted: Human', 'Predicted: AI'],
+            yticklabels=['Actual: Human', 'Actual: AI'],
+            linewidths=2, linecolor='white',
+            ax=ax, cbar_kws={'shrink': 0.8},
+            annot_kws={'size': 10, 'weight': 'bold'})
+
+ax.set_title(f'Confusion Matrix — {model_name}\nTextDetector Project',
+             fontsize=13, fontweight='bold', pad=15)
+ax.set_xlabel('Predicted Label', fontsize=11, labelpad=10)
+ax.set_ylabel('Actual Label', fontsize=11, labelpad=10)
+ax.tick_params(axis='both', labelsize=10)
+
+accuracy = (tp + tn) / (tp + tn + fp + fn) * 100
+fig.text(0.5, 0.01, f'Overall Accuracy: {accuracy:.2f}%',
+         ha='center', fontsize=10, style='italic', color='#555555')
+
+plt.tight_layout(rect=[0, 0.04, 1, 1])
+plt.savefig('data/charts/chart2_confusion_matrix.png', dpi=150,
+            bbox_inches='tight', facecolor='#F8F9FA')
+print("\nChart 2 saved: data/charts/chart2_confusion_matrix.png")
+plt.close()
+----
+
+Run it:
+    python chart2_confusion_matrix.py
+
+Show me the full output including the classification report.
+
+=== STEP 5 — CHART 3: ROC CURVE ===
+Create and run textdetector/chart3_roc_curve.py:
+
+----
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+import pickle
+import numpy as np
+from sklearn.metrics import roc_curve, auc, roc_auc_score
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier
+import lightgbm as lgb
+import warnings
+warnings.filterwarnings('ignore')
+
+print("Loading data...")
+with open("data/train_test_split.pkl", "rb") as f:
+    (X_train, X_test, y_train, y_test,
+     X_train_scaled, X_test_scaled,
+     scaler, feature_cols) = pickle.load(f)
+
+with open("data/best_model.pkl", "rb") as f:
+    saved = pickle.load(f)
+
+fig, ax = plt.subplots(figsize=(8, 7))
+fig.patch.set_facecolor('#F8F9FA')
+ax.set_facecolor('#F8F9FA')
+
+colors = {
+    'Logistic Regression': ('#4C9BE8', '--'),
+    'Random Forest':       ('#56C596', '-.'),
+    'LightGBM':            ('#F4A636', ':'),
+    'SVM (RBF Kernel)':    ('#E8593C', '-'),
+}
+
+print("Training all models for ROC curves...")
+
+# Logistic Regression
+lr = LogisticRegression(max_iter=1000, random_state=42)
+lr.fit(X_train_scaled, y_train)
+lr_proba = lr.predict_proba(X_test_scaled)[:, 1]
+fpr, tpr, _ = roc_curve(y_test, lr_proba)
+roc_auc = auc(fpr, tpr)
+color, ls = colors['Logistic Regression']
+ax.plot(fpr, tpr, color=color, linestyle=ls, linewidth=2,
+        label=f'Logistic Regression (AUC = {roc_auc:.3f})')
+print(f"Logistic Regression AUC: {roc_auc:.4f}")
+
+# Random Forest
+rf = RandomForestClassifier(n_estimators=100, random_state=42, n_jobs=-1)
+rf.fit(X_train, y_train)
+rf_proba = rf.predict_proba(X_test)[:, 1]
+fpr, tpr, _ = roc_curve(y_test, rf_proba)
+roc_auc = auc(fpr, tpr)
+color, ls = colors['Random Forest']
+ax.plot(fpr, tpr, color=color, linestyle=ls, linewidth=2,
+        label=f'Random Forest (AUC = {roc_auc:.3f})')
+print(f"Random Forest AUC: {roc_auc:.4f}")
+
+# LightGBM
+lgbm = lgb.LGBMClassifier(n_estimators=100, random_state=42, verbose=-1, n_jobs=-1)
+lgbm.fit(X_train, y_train)
+lgbm_proba = lgbm.predict_proba(X_test)[:, 1]
+fpr, tpr, _ = roc_curve(y_test, lgbm_proba)
+roc_auc = auc(fpr, tpr)
+color, ls = colors['LightGBM']
+ax.plot(fpr, tpr, color=color, linestyle=ls, linewidth=2,
+        label=f'LightGBM (AUC = {roc_auc:.3f})')
+print(f"LightGBM AUC: {roc_auc:.4f}")
+
+# SVM (best model)
+best_model = saved['model']
+try:
+    svm_proba = best_model.predict_proba(X_test_scaled)[:, 1]
+except:
+    svm_proba = best_model.predict_proba(X_test)[:, 1]
+fpr, tpr, _ = roc_curve(y_test, svm_proba)
+roc_auc = auc(fpr, tpr)
+color, ls = colors['SVM (RBF Kernel)']
+ax.plot(fpr, tpr, color=color, linestyle=ls, linewidth=2.5,
+        label=f'SVM RBF — Best (AUC = {roc_auc:.3f})')
+print(f"SVM AUC: {roc_auc:.4f}")
+
+# Diagonal baseline
+ax.plot([0, 1], [0, 1], 'k--', linewidth=1, alpha=0.4,
+        label='Random classifier (AUC = 0.500)')
+
+ax.fill_between([0, 1], [0, 1], alpha=0.03, color='gray')
+ax.set_xlim([0.0, 1.0])
+ax.set_ylim([0.0, 1.05])
+ax.set_xlabel('False Positive Rate', fontsize=12, labelpad=10)
+ax.set_ylabel('True Positive Rate', fontsize=12, labelpad=10)
+ax.set_title('ROC Curve — All Models\nTextDetector: AI vs Human Text Detection',
+             fontsize=13, fontweight='bold', pad=15)
+ax.legend(loc='lower right', fontsize=10,
+          framealpha=0.9, edgecolor='#CCCCCC')
+ax.yaxis.grid(True, linestyle='--', alpha=0.4, color='#AAAAAA')
+ax.xaxis.grid(True, linestyle='--', alpha=0.4, color='#AAAAAA')
+ax.set_axisbelow(True)
+ax.spines['top'].set_visible(False)
+ax.spines['right'].set_visible(False)
+
+plt.tight_layout()
+plt.savefig('data/charts/chart3_roc_curve.png', dpi=150,
+            bbox_inches='tight', facecolor='#F8F9FA')
+print("\nChart 3 saved: data/charts/chart3_roc_curve.png")
+plt.close()
+----
+
+Run it (takes 2-3 mins — retraining models):
+    python chart3_roc_curve.py
+
+Show me the AUC values printed for all 4 models.
+
+=== STEP 6 — VERIFY ALL CHARTS ===
+Run this to confirm all 3 files exist:
+    dir textdetector\data\charts\
+
+Tell me:
+- Names of all 3 PNG files created
+- File sizes (should be at least 50KB each)
+- Any errors that occurred
+
+=== IF ANY STEP FAILS ===
+- Stop immediately
+- Show exact error
+- Do not skip ahead
+- Try to fix it
+
+=== FINAL CONFIRMATION ===
+Once all 3 charts are saved, say:
+"All 3 charts are ready:
+1. chart1_model_comparison.png
+2. chart2_confusion_matrix.png
+3. chart3_roc_curve.png
+Saved in: D:\DM_LAB_PROJECT\textdetector\data\charts\"
